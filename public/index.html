@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>복주머니</title>
+  <meta name="description" content="누군가 적어 둔 새해 덕담이 복주머니 안에 들어 있어요.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>복 받아가세요</h1>
+    <p class="sub">누군가 적어 둔 새해 덕담이 들어 있어요</p>
+  </header>
+
+  <main>
+    <div id="stage" class="pouch-wrap" role="button" tabindex="0" aria-label="복주머니를 열어 덕담 보기">
+      <div class="pouch-anim" id="pouch"></div>
+    </div>
+    <p class="hint" id="hint">복주머니를 눌러 보세요</p>
+
+    <article class="note px-box" id="note" hidden aria-live="polite">
+      <span class="note-title">덕담 쪽지</span>
+      <p class="note-text" id="note-text"></p>
+      <p class="note-from" id="note-from"></p>
+    </article>
+
+    <div class="actions" id="actions" hidden>
+      <button class="btn red px-box" id="again" type="button">다른 복주머니 열기</button>
+      <a class="btn gold px-box" href="write.html">나도 덕담 남기기</a>
+    </div>
+
+    <nav id="nav">
+      <a class="link" href="write.html">▶ 덕담 쪽지 쓰러 가기</a>
+    </nav>
+  </main>
+
+  <script src="common.js"></script>
+  <script>
+    // 32×34 도트 복주머니를 코드로 그린다
+    function drawPouch() {
+      const W = 32, H = 34, cx = 16;
+      const g = Array.from({ length: H }, () => Array(W).fill("."));
+      const put = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) g[y][x] = c; };
+      const sym = (x, y, c) => { put(x, y, c); put(W - 1 - x, y, c); };
+      const d2 = (x, y, px, py) => (x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2;
+
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          // 주름진 윗부분
+          const bump = [[10, 4.5], [16, 3.5], [22, 4.5]].some(([bx, by]) => d2(x, y, bx, by) <= 3.6 ** 2);
+          if ((bump && y <= 8) || (y >= 4 && y <= 8 && x >= 8 && x <= 23)) put(x, y, "R");
+          // 목
+          if (y >= 9 && y <= 12 && x >= 11 && x <= 20) put(x, y, "D");
+          // 몸통 (위가 납작한 타원)
+          if (y >= 13) {
+            const dx = Math.abs(x + 0.5 - cx) / 14.5, dy = Math.abs(y + 0.5 - 21.5) / 11.5;
+            if (dx ** 2.5 + dy ** 2.5 <= 1) {
+              const half = 14.5 * Math.pow(1 - dy ** 2.5, 0.4);
+              let c = "R";
+              if (x + 0.5 - cx > half * 0.6 || y >= 31) c = "D";
+              if (d2(x, y, 8.5, 17) < 6) c = "L";
+              put(x, y, c);
+            }
+          }
+        }
+      }
+      // 주름 그림자, 윗부분 하이라이트
+      for (let y = 5; y <= 8; y++) { put(12, y, "D"); put(19, y, "D"); }
+      put(8, 3, "L"); put(9, 2, "L"); put(14, 2, "L"); put(15, 1, "L"); put(20, 3, "L"); put(21, 2, "L");
+      // 구름무늬
+      [[5, 22], [6, 21], [7, 21], [8, 22], [24, 28], [25, 27], [26, 27], [27, 28], [23, 18], [24, 17], [25, 18]].forEach(([x, y]) => put(x, y, "O"));
+
+      // 바깥선
+      const filled = (x, y) => x >= 0 && x < W && y >= 0 && y < H && g[y][x] !== ".";
+      const edge = [];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (filled(x, y) && (!filled(x - 1, y) || !filled(x + 1, y) || !filled(x, y - 1) || !filled(x, y + 1))) edge.push([x, y]);
+      }
+      edge.forEach(([x, y]) => put(x, y, "K"));
+
+      // 끈과 매듭
+      for (let x = 9; x <= 22; x++) { put(x, 9, "K"); put(x, 10, "Y"); put(x, 11, "O"); put(x, 12, "K"); }
+      put(9, 10, "K"); put(9, 11, "K"); put(22, 10, "K"); put(22, 11, "K");
+      [[15, 9], [16, 9], [14, 10], [17, 10], [14, 11], [17, 11], [15, 12], [16, 12]].forEach(([x, y]) => put(x, y, "K"));
+      put(15, 10, "Y"); put(16, 10, "Y"); put(15, 11, "Y"); put(16, 11, "O");
+      // 늘어진 술
+      [[14, 13], [13, 14], [13, 15], [12, 16], [12, 17]].forEach(([x, y]) => sym(x, y, "Y"));
+      [[10, 18], [11, 18], [12, 18], [13, 18], [10, 19], [11, 19], [12, 19], [13, 19]].forEach(([x, y]) => sym(x, y, "K"));
+      [[11, 18], [12, 18]].forEach(([x, y]) => sym(x, y, "Y"));
+      [[11, 19], [12, 19]].forEach(([x, y]) => sym(x, y, "O"));
+      [[11, 20], [12, 20]].forEach(([x, y]) => sym(x, y, "K"));
+
+      // 가운데 동그란 장식
+      for (let y = 17; y < 32; y++) for (let x = 9; x < 23; x++) {
+        const r = Math.sqrt(d2(x, y, cx, 24.5));
+        if (r <= 6.2) put(x, y, r > 5.2 ? "K" : r > 4.2 ? "O" : "W");
+      }
+
+      const palette = { K: "#241b2f", R: "#e04848", D: "#a8283a", L: "#ff8f80", Y: "#ffc83d", O: "#c88a1c", W: "#fff4d6" };
+      return pixelSVG(g.map((r) => r.join("")), palette, "pouch") +
+        '<span class="pouch-label">복</span>';
+    }
+    document.getElementById("pouch").innerHTML = drawPouch();
+
+    const stage = document.getElementById("stage");
+    const pouch = document.getElementById("pouch");
+    const hint = document.getElementById("hint");
+    const note = document.getElementById("note");
+    const noteText = document.getElementById("note-text");
+    const noteFrom = document.getElementById("note-from");
+    const actions = document.getElementById("actions");
+    const nav = document.getElementById("nav");
+    let busy = false;
+    let lastId = "";
+
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    async function fetchWish() {
+      const q = lastId ? `?exclude=${encodeURIComponent(lastId)}` : "";
+      const res = await fetch(`/api/wish${q}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(res.status);
+      return res.json();
+    }
+
+    async function open() {
+      if (busy) return;
+      busy = true;
+      hint.textContent = "두근두근…";
+      pouch.classList.add("opening");
+      try {
+        const [wish] = await Promise.all([fetchWish(), wait(700)]);
+        pouch.classList.replace("opening", "opened");
+        await wait(450);
+        lastId = wish.id || "";
+        burst();
+        await wait(250);
+        noteText.textContent = "";
+        noteFrom.textContent = "";
+        stage.hidden = true;
+        hint.hidden = true;
+        nav.hidden = true;
+        note.hidden = false;
+        actions.hidden = false;
+        document.getElementById("again").focus({ preventScroll: true });
+        await typeOut(wish.text);
+        noteFrom.textContent = `- ${wish.name || "익명"} 드림 -`;
+      } catch (e) {
+        pouch.classList.remove("opening", "opened");
+        hint.textContent = "주머니가 잘 안 열려요. 잠시 뒤 다시 눌러 주세요.";
+      } finally {
+        busy = false;
+      }
+    }
+
+    // 대화창처럼 한 글자씩 보여 준다
+    let typing = 0;
+    async function typeOut(text) {
+      const my = ++typing;
+      for (const ch of text) {
+        if (my !== typing) return;
+        noteText.textContent += ch;
+        await wait(40);
+      }
+      const cur = document.createElement("span");
+      cur.className = "cursor";
+      cur.textContent = "▼";
+      noteText.appendChild(cur);
+    }
+
+    // 주머니가 열릴 때 튀어나오는 도트 조각
+    function burst() {
+      const colors = ["#ffc83d", "#fff4d6", "#e04848", "#6fd3a0"];
+      for (let i = 0; i < 14; i++) {
+        const b = document.createElement("i");
+        b.className = "burst";
+        const a = (Math.PI * 2 * i) / 14;
+        b.style.setProperty("--dx", Math.round(Math.cos(a) * 140 / 8) * 8 + "px");
+        b.style.setProperty("--dy", Math.round(Math.sin(a) * 120 / 8) * 8 + "px");
+        b.style.background = colors[i % colors.length];
+        stage.appendChild(b);
+        setTimeout(() => b.remove(), 700);
+      }
+    }
+
+    function reset() {
+      typing++;
+      note.hidden = true;
+      actions.hidden = true;
+      pouch.classList.remove("opening", "opened");
+      stage.hidden = false;
+      hint.hidden = false;
+      nav.hidden = false;
+      hint.textContent = "복주머니를 눌러 보세요";
+      stage.focus({ preventScroll: true });
+    }
+
+    stage.addEventListener("click", open);
+    stage.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+    });
+    document.getElementById("again").addEventListener("click", reset);
+  </script>
+</body>
+</html>

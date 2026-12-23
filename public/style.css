@@ -1,0 +1,198 @@
+:root {
+  --bg: #1f1b3d;
+  --bg2: #2b2556;
+  --ink: #241b2f;
+  --cream: #fff4d6;
+  --red: #e04848;
+  --red-dark: #a8283a;
+  --gold: #ffc83d;
+  --gold-dark: #c88a1c;
+  --mint: #6fd3a0;
+  --px: 4px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { margin: 0; min-height: 100%; }
+
+body {
+  font-family: "Galmuri11", monospace;
+  font-size: 22px;
+  color: var(--cream);
+  background: linear-gradient(var(--bg) 0 55%, var(--bg2) 100%) fixed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 44px 28px 96px;
+  image-rendering: pixelated;
+  -webkit-font-smoothing: none;
+}
+
+/* ---------- 밤하늘 별 ---------- */
+.sky { position: fixed; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }
+.star { position: absolute; width: var(--px); height: var(--px); background: #fff; animation: twinkle 2.4s steps(1) infinite; }
+.star.big {
+  background: transparent;
+  box-shadow: 0 -4px var(--gold), -4px 0 var(--gold), 4px 0 var(--gold), 0 4px var(--gold), 0 0 0 0 var(--gold);
+}
+.star.big::after { content: ""; position: absolute; inset: 0; background: #fff8d0; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+/* 화면 아래 눈 덮인 땅 */
+.ground {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 28px; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(90deg, #fff 0 8px, transparent 8px 24px) 0 0 / 32px 4px repeat-x,
+    linear-gradient(#e9ecff, #c9cdf0);
+}
+
+/* ---------- 도트 상자 ---------- */
+.px-box {
+  border: 0;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--ink),
+    0 var(--px) 0 0 var(--ink),
+    calc(var(--px) * -1) 0 0 0 var(--ink),
+    var(--px) 0 0 0 var(--ink),
+    0 0 0 0 transparent,
+    calc(var(--px) * 2) calc(var(--px) * 2) 0 0 rgba(0, 0, 0, 0.35);
+}
+
+header { text-align: center; margin-bottom: 20px; }
+
+h1 {
+  font-family: "Galmuri14", "Galmuri11", monospace;
+  font-weight: 400;
+  font-size: clamp(33px, 9vw, 42px);
+  line-height: 1.2;
+  margin: 8px 0 0;
+  color: var(--gold);
+  text-shadow: 4px 4px 0 var(--red-dark);
+}
+
+.sub { font-size: 18px; line-height: 1.6; margin: 14px 0 0; color: #cfc8ff; word-break: keep-all; }
+
+main {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ---------- 버튼 ---------- */
+.btn {
+  font: inherit;
+  font-size: 22px;
+  color: var(--ink);
+  padding: 10px 22px;
+  margin: var(--px);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  position: relative;
+}
+.btn.red { background: var(--red); color: #fff; }
+.btn.gold { background: var(--gold); }
+.btn::after {
+  /* 윗면 밝은 줄 */
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--px); background: rgba(255, 255, 255, 0.45);
+}
+.btn:hover { transform: translateY(calc(var(--px) * -1)); }
+.btn:active { transform: translate(var(--px), var(--px)); }
+.btn:focus-visible { outline: var(--px) dashed var(--gold); outline-offset: 8px; }
+.btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+nav { margin-top: 40px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.link { color: var(--mint); text-decoration: none; border-bottom: var(--px) solid currentColor; padding-bottom: 2px; }
+.link:hover { color: var(--gold); }
+
+/* ---------- 복주머니 ---------- */
+.pouch-wrap {
+  position: relative;
+  width: min(288px, 76vw);
+  aspect-ratio: 32 / 34;
+  margin-top: 24px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+.pouch-wrap:focus-visible { outline: var(--px) dashed var(--gold); outline-offset: 10px; }
+.pouch { width: 100%; height: 100%; display: block; }
+.pouch-label {
+  position: absolute; left: 50%; top: 72.1%; transform: translate(-50%, -50%);
+  font-family: "Galmuri14", monospace; font-size: clamp(22px, 7vw, 28px); color: var(--red-dark);
+  pointer-events: none;
+}
+.pouch-anim { width: 100%; height: 100%; }
+.pouch-wrap:hover .pouch-anim:not(.opening) { animation: bob 0.8s steps(2) infinite; }
+.pouch-anim.opening { animation: shake 0.8s steps(8); }
+.pouch-anim.opened { animation: pop 0.4s steps(4) forwards; }
+.hint { margin: 24px 0 0; text-align: center; animation: blink 1s steps(1) infinite; }
+.hint.still { animation: none; }
+
+@keyframes bob { 50% { transform: translateY(-8px); } }
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  12% { transform: translate(-12px, 0); }
+  25% { transform: translate(12px, -4px); }
+  37% { transform: translate(-12px, 0); }
+  50% { transform: translate(12px, -4px); }
+  62% { transform: translate(-8px, 0); }
+  75% { transform: translate(8px, -12px); }
+  87% { transform: translate(0, -20px); }
+}
+@keyframes pop { to { transform: scale(1.3); opacity: 0; } }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* 열릴 때 튀는 도트 조각 */
+.burst { position: absolute; left: 50%; top: 40%; width: 8px; height: 8px; pointer-events: none; animation: fly 0.6s steps(6) forwards; }
+@keyframes fly { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+
+/* ---------- 쪽지 (대화창) ---------- */
+.note {
+  position: relative;
+  width: calc(100% - 16px);
+  margin-top: 32px;
+  padding: 30px 26px 24px;
+  animation: appear 0.3s steps(3) both;
+}
+.note-title {
+  position: absolute; top: -20px; left: 16px;
+  background: var(--red); color: #fff; font-size: 18px; padding: 4px 12px;
+  box-shadow: 0 -4px var(--ink), 0 4px var(--ink), -4px 0 var(--ink), 4px 0 var(--ink);
+}
+.note-text { margin: 0; line-height: 34px; min-height: 68px; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.note-from { text-align: right; margin: 16px 0 0; color: var(--red-dark); font-size: 18px; }
+.cursor { display: inline-block; color: var(--red); animation: blink 0.8s steps(1) infinite; margin-left: 4px; }
+@keyframes appear { from { transform: scaleY(0.1); } to { transform: scaleY(1); } }
+
+.actions { margin-top: 36px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+
+/* ---------- 쓰기 폼 ---------- */
+form { width: 100%; display: flex; flex-direction: column; gap: 30px; margin-top: 12px; padding: 0 4px; }
+label { display: block; margin-bottom: 12px; color: var(--gold); }
+label small { font-size: 18px; color: #cfc8ff; }
+textarea, input[type="text"] {
+  width: 100%;
+  font: inherit;
+  line-height: 34px;
+  padding: 8px 14px;
+  outline: none;
+  resize: none;
+  border-radius: 0;
+}
+textarea { min-height: 180px; }
+textarea:focus, input[type="text"]:focus { background: #fffbea; }
+textarea::placeholder, input::placeholder { color: #a99f8a; }
+.count { text-align: right; font-size: 18px; color: #cfc8ff; margin-top: 10px; }
+.msg { min-height: 1.6em; text-align: center; margin: 0; word-break: keep-all; }
+.msg.err { color: #ff8a8a; }
+.msg.ok { color: var(--mint); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

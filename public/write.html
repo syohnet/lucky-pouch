@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>덕담 쪽지 쓰기 | 복주머니</title>
+  <meta name="description" content="새해 덕담을 적어 복주머니에 넣어 주세요.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>덕담 쪽지 쓰기</h1>
+    <p class="sub">적은 쪽지는 누군가의 복주머니에 들어가요</p>
+  </header>
+
+  <main>
+    <form id="form" novalidate>
+      <div>
+        <label for="text">덕담</label>
+        <textarea id="text" class="px-box" maxlength="200" required
+                  placeholder="새해 복 많이 받으세요!"></textarea>
+        <div class="count"><span id="count">0</span> / 200</div>
+      </div>
+      <div>
+        <label for="name">보내는 사람 <small>(비워 두면 익명)</small></label>
+        <input id="name" class="px-box" type="text" maxlength="20" placeholder="익명" autocomplete="off">
+      </div>
+      <p class="msg" id="msg" role="status"></p>
+      <div class="actions" style="margin-top:0">
+        <button class="btn red px-box" id="submit" type="submit">복주머니에 넣기</button>
+      </div>
+    </form>
+
+    <nav>
+      <a class="link" href="./">▶ 복주머니 열러 가기</a>
+    </nav>
+  </main>
+
+  <script src="common.js"></script>
+  <script>
+    const form = document.getElementById("form");
+    const text = document.getElementById("text");
+    const name = document.getElementById("name");
+    const count = document.getElementById("count");
+    const msg = document.getElementById("msg");
+    const submit = document.getElementById("submit");
+
+    const show = (t, cls) => { msg.textContent = t; msg.className = `msg ${cls}`; };
+
+    text.addEventListener("input", () => { count.textContent = text.value.length; });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!text.value.trim()) { show("덕담을 적어 주세요.", "err"); text.focus(); return; }
+      submit.disabled = true;
+      show("복주머니에 넣는 중…", "");
+      try {
+        const res = await fetch("/api/wish", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text: text.value, name: name.value }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "잠시 뒤 다시 시도해 주세요.");
+        form.reset();
+        count.textContent = "0";
+        show("복주머니에 쏙 들어갔어요! 고맙습니다.", "ok");
+      } catch (err) {
+        show(err.message, "err");
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
